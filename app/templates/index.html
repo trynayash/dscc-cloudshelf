@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CloudShelf · {{ info.service }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M6.5 19a4.5 4.5 0 0 1-.42-8.98A6 6 0 0 1 17.7 8.5 5.25 5.25 0 0 1 17.25 19H6.5z"/></svg>
+      <span>CloudShelf</span>
+    </div>
+    <nav>
+      <a href="{{ url_for('api_info') }}">/api/info</a>
+      <a href="{{ url_for('api_files') }}">/api/files</a>
+      <a href="{{ url_for('health') }}">/health</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="served badge-{{ info.badge }}">
+      <div class="served-head">
+        <p class="eyebrow">This page was served by</p>
+        <h1>{{ info.service }}</h1>
+        <p class="provider">{{ info.provider }} <span class="pill">{{ info.model }}</span></p>
+      </div>
+      <dl class="details">
+        {% for label, value in info.details %}
+        <div><dt>{{ label }}</dt><dd>{{ value or "—" }}</dd></div>
+        {% endfor %}
+        <div><dt>Hostname</dt><dd>{{ info.hostname }}</dd></div>
+        <div><dt>Uptime</dt><dd>{{ uptime }} · {{ requests_served }} requests</dd></div>
+      </dl>
+    </section>
+
+    <section class="backends">
+      <div class="backend">
+        <span class="tag">Compute</span>
+        <p>{{ info.service }}</p>
+      </div>
+      <div class="backend">
+        <span class="tag">Storage</span>
+        <p>{{ storage_label }}</p>
+      </div>
+      <div class="backend">
+        <span class="tag">Database</span>
+        <p>{{ db_label }}</p>
+      </div>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <p class="flash flash-{{ category }}">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="grid">
+      <section class="card">
+        <h2>Upload a file</h2>
+        <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+          <label>File <small>(max {{ max_mb }} MB)</small>
+            <input type="file" name="file" required>
+          </label>
+          <label>Title
+            <input type="text" name="title" maxlength="120" placeholder="e.g. DSCC lab manual">
+          </label>
+          <label>Note
+            <textarea name="note" rows="3" maxlength="500" placeholder="Optional description"></textarea>
+          </label>
+          <button type="submit">Upload to the cloud</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Files on the shelf <span class="count">{{ files|length }}</span></h2>
+        {% if files %}
+        <ul class="files">
+          {% for f in files %}
+          <li>
+            <div class="file-main">
+              <a class="file-title" href="{{ url_for('download', file_id=f.id) }}">{{ f.title }}</a>
+              <p class="file-meta">{{ f.filename }} · {{ f.size|human_size }} · {{ f.uploaded_at }}</p>
+              {% if f.note %}<p class="file-note">{{ f.note }}</p>{% endif %}
+              <p class="file-via">Uploaded via {{ f.uploaded_via }}</p>
+            </div>
+            <form action="{{ url_for('delete', file_id=f.id) }}" method="post">
+              <button class="ghost" type="submit" aria-label="Delete {{ f.title }}">Delete</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty">No files yet. Upload one to store it in {{ storage_label.split(' — ')[0] }}.</p>
+        {% endif %}
+      </section>
+    </div>
+  </main>
+
+  <footer>CloudShelf · MCA Sem 3 · DSCC Lab · Div A · 2026–27 · Python {{ info.python }} + Flask</footer>
+</body>
+</html>

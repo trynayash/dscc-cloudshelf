@@ -1,0 +1,8 @@
+# Normalise line endings. Shell scripts MUST stay LF or they fail on Linux VMs
+# ("bash\r: No such file or directory") when the repo is cloned on Windows.
+* text=auto
+*.sh   text eol=lf
+*.py   text eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+*.png  binary
