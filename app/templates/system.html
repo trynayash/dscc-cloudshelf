@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}System{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>System</h1>
+  <p class="sub">A live look at the cloud services behind this page: compute, storage, network, database and extras. On a laptop one machine plays every role. On AWS, Azure or App Engine the same panels show that provider's services.</p>
+</div>
+
+<section class="card pad served">
+  <p class="eyebrow">This page was served by</p>
+  <h2 class="served-name">{{ info.service }}</h2>
+  <p class="served-sub">{{ info.provider }} <span class="pill">{{ info.model }}</span></p>
+</section>
+
+<div class="grid-cards">
+  <section class="card pad">
+    <h2><span class="num">1</span> Compute</h2>
+    <dl class="kv">
+      <div><dt>Platform</dt><dd>{{ info.service }}</dd></div>
+      {% for label, value in info.details %}<div><dt>{{ label }}</dt><dd>{{ value or "—" }}</dd></div>{% endfor %}
+      <div><dt>Hostname</dt><dd>{{ info.hostname }}</dd></div>
+      <div><dt>CPU cores</dt><dd>{{ cpu_count }}</dd></div>
+      <div><dt>Process / threads</dt><dd>{{ pid }} / {{ threads }}</dd></div>
+      <div><dt>Python</dt><dd>{{ info.python }}</dd></div>
+      <div><dt>Uptime</dt><dd>{{ uptime }}</dd></div>
+      <div><dt>Requests served</dt><dd>{{ requests_served }} <small>(this worker)</small></dd></div>
+    </dl>
+  </section>
+
+  <section class="card pad">
+    <h2><span class="num">2</span> Storage</h2>
+    <dl class="kv">
+      <div><dt>Service</dt><dd>{{ storage_info.engine }}</dd></div>
+      <div><dt>Location</dt><dd class="mono">{{ storage_info.location }}</dd></div>
+      <div><dt>Used</dt><dd>{{ quota.used|human_size }} of {{ quota.limit|human_size }} ({{ quota.percent }}%)</dd></div>
+      <div><dt>Objects</dt><dd>{{ stats.total_files }}</dd></div>
+      <div><dt>Per-file limit</dt><dd>{{ max_mb }} MB</dd></div>
+      {% if storage_info.disk_free is defined %}
+      <div><dt>Disk free</dt><dd>{{ storage_info.disk_free|human_size }} of {{ storage_info.disk_total|human_size }}</dd></div>
+      {% endif %}
+      <div><dt>Integrity</dt><dd>SHA-256 checksum for every file</dd></div>
+    </dl>
+  </section>
+
+  <section class="card pad">
+    <h2><span class="num">3</span> Network</h2>
+    <dl class="kv">
+      <div><dt>Your address</dt><dd class="mono">{{ client_ip }}</dd></div>
+      <div><dt>Host header</dt><dd class="mono">{{ request.host }}</dd></div>
+      <div><dt>Protocol</dt><dd>{{ request.scheme|upper }} · {{ request.environ.get('SERVER_PROTOCOL', 'HTTP/1.1') }}</dd></div>
+      <div><dt>Web server</dt><dd>{{ server }}</dd></div>
+      <div><dt>Behind a proxy</dt><dd>{{ 'Yes (X-Forwarded-For present)' if proxied else 'No, direct connection' }}</dd></div>
+      <div><dt>Health check</dt><dd><a class="mono" href="{{ url_for('health') }}">/health</a></dd></div>
+    </dl>
+  </section>
+
+  <section class="card pad">
+    <h2><span class="num">4</span> Database</h2>
+    <dl class="kv">
+      <div><dt>Engine</dt><dd>{{ db_info.engine }}</dd></div>
+      <div><dt>Location</dt><dd class="mono">{{ db_info.location }}</dd></div>
+      {% if db_info.size_bytes is not none %}<div><dt>Size on disk</dt><dd>{{ db_info.size_bytes|human_size }}</dd></div>{% endif %}
+      <div><dt>Journal</dt><dd>{{ db_info.journal }}</dd></div>
+      {% for name, count in db_info.tables.items() %}<div><dt>Table “{{ name }}”</dt><dd>{{ count }} rows</dd></div>{% endfor %}
+      <div><dt>Indexes</dt><dd>{{ db_info.indexes|join(', ') }}</dd></div>
+    </dl>
+    <details class="schema"><summary>Schema of “files”</summary><pre>{{ db_info.columns|join('\n') }}</pre></details>
+  </section>
+
+  <section class="card pad">
+    <h2><span class="num">5</span> Additional services</h2>
+    <dl class="kv">
+      <div><dt>Authentication</dt><dd>{{ 'On: password login' if auth_enabled else 'Off (open demo mode)' }}</dd></div>
+      <div><dt>Audit log</dt><dd>{{ db_info.tables.activity }} events <a href="{{ url_for('activity') }}">view</a></dd></div>
+      <div><dt>Share links</dt><dd>{{ stats.active_shares }} active, time-limited</dd></div>
+      <div><dt>REST API</dt><dd><a href="{{ url_for('docs') }}">documentation</a></dd></div>
+      <div><dt>Monitoring</dt><dd>Per-route request metrics (below)</dd></div>
+    </dl>
+  </section>
+
+  <section class="card pad">
+    <h2><span class="num">6</span> Service check</h2>
+    <p class="hint">Writes a 256 KB file to storage, reads it back and compares it, then inserts, updates, searches and deletes a database record. Everything it creates is removed again.</p>
+    <button type="button" class="btn primary" id="runCheck">Run service check</button>
+    <div id="checkOut" aria-live="polite"></div>
+  </section>
+</div>
+
+<section class="card">
+  <h2 class="card-title">Request metrics <small>for this worker process</small></h2>
+  {% if metrics %}
+  <table class="table">
+    <thead><tr><th>Endpoint</th><th class="num-col">Requests</th><th class="num-col">Errors</th><th class="num-col">Avg ms</th><th class="num-col">Max ms</th></tr></thead>
+    <tbody>
+      {% for m in metrics %}
+      <tr><td class="mono">{{ m.endpoint }}</td><td class="num-col">{{ m.count }}</td><td class="num-col">{{ m.errors }}</td><td class="num-col">{{ m.avg_ms }}</td><td class="num-col">{{ m.max_ms }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty-sm pad">No requests recorded yet.</p>{% endif %}
+</section>
+{% endblock %}

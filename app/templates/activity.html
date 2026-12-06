@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Activity</h1>
+  <p class="sub">An audit trail of every upload, download, share and delete. It is stored in the same database as the files.</p>
+</div>
+
+<nav class="chips chips-links" aria-label="Filter by action">
+  <a class="chip{% if not action %} on{% endif %}" href="{{ url_for('activity') }}"><span>All</span></a>
+  {% for key, label in action_labels.items() %}
+  <a class="chip{% if action == key %} on{% endif %}" href="{{ url_for('activity', action=key) }}"><span>{{ label }}</span></a>
+  {% endfor %}
+</nav>
+
+<section class="card">
+  {% if rows %}
+  <table class="table">
+    <thead><tr><th>When</th><th>Action</th><th>Details</th><th>Served by</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="nowrap" title="{{ r.ts|utc }}">{{ r.ts|ago }}</td>
+        <td><span class="act-tag">{{ action_labels.get(r.action, r.action) }}</span></td>
+        <td>
+          {{ r.detail }}
+          {% if r.file_id and not exists.get(r.file_id) and r.action != 'delete' %}<span class="tag">file deleted</span>{% endif %}
+        </td>
+        <td class="muted">{{ r.platform }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty"><strong>No activity{% if action %} of that kind{% endif %} yet.</strong></p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% if files %}
+<div class="cols" aria-hidden="true">
+  <span></span><span>Name</span><span>Size</span><span>Uploaded</span><span>Downloads</span><span></span>
+</div>
+{% for f in files %}
+<article class="row" data-id="{{ f.id }}" data-title="{{ f.title }}" data-note="{{ f.note }}"
+         data-preview="{{ f.preview or '' }}" data-share="{{ f.share_url or '' }}"
+         data-expires="{{ f.share_expires_ts or '' }}">
+  <div class="thumb">
+    {% if f.preview == 'image' %}<img src="{{ url_for('preview', file_id=f.id) }}" alt="" loading="lazy">{% else %}<span class="ext">{{ f.ext }}</span>{% endif %}
+  </div>
+  <div class="main">
+    <a class="title" href="{{ url_for('download', file_id=f.id) }}">{{ f.title }}</a>
+    <p class="meta"><span class="mono">{{ f.filename }}</span>{% if f.shared %}<span class="tag">Shared {{ f.share_expires_ts|until }}</span>{% endif %}</p>
+    {% if f.note %}<p class="note">{{ f.note }}</p>{% endif %}
+  </div>
+  <div class="cell" data-label="Size">{{ f.size|human_size }}</div>
+  <div class="cell" data-label="Uploaded" title="{{ f.uploaded_ts|utc }}">{{ f.uploaded_ts|ago }}<small>{{ f.uploaded_via }}</small></div>
+  <div class="cell" data-label="Downloads">{{ f.downloads }}</div>
+  <div class="actions">
+    {% if f.preview %}<button type="button" class="act" data-act="preview">Preview</button>{% endif %}
+    <a class="act" href="{{ url_for('download', file_id=f.id) }}">Download</a>
+    <button type="button" class="act" data-act="share">Share</button>
+    <button type="button" class="act" data-act="edit">Edit</button>
+    <button type="button" class="act danger" data-act="delete">Delete</button>
+  </div>
+</article>
+{% endfor %}
+{% elif q or category %}
+<p class="empty"><strong>No files match.</strong> Try a different search or choose “All”.</p>
+{% else %}
+<p class="empty"><strong>Nothing on the shelf yet.</strong> Drop a file above to store it in {{ storage_kind }}.</p>
+{% endif %}

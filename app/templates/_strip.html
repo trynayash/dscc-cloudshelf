@@ -1,0 +1,19 @@
+<div class="strip">
+  <div class="stat">
+    <span class="stat-label">Files</span>
+    <span class="stat-value">{{ stats.total_files }}</span>
+  </div>
+  <div class="stat stat-wide">
+    <span class="stat-label">Storage used</span>
+    <span class="stat-value">{{ quota.used|human_size }} <small>of {{ quota.limit|human_size }}</small></span>
+    <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ quota.percent }}" aria-label="Storage used"><span style="width: {{ quota.percent }}%"></span></div>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Downloads</span>
+    <span class="stat-value">{{ stats.total_downloads }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Active share links</span>
+    <span class="stat-value">{{ stats.active_shares }}</span>
+  </div>
+</div>

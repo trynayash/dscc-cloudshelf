@@ -4,14 +4,20 @@ Storage service layer: where the uploaded FILES live.
   local -> a folder on the machine's disk (VM block storage: EBS / Managed Disk / PD)
   gcs   -> Google Cloud Storage bucket (object storage)
   s3    -> Amazon S3 bucket (object storage)
+
+Every backend has the same four methods: save, read, delete and describe.
 """
 
 import os
+import shutil
 
 
 class LocalStorage:
+    kind = "Local disk"
+
     def __init__(self):
         configured = os.environ.get("UPLOAD_DIR", "data/uploads")
+        self.configured = configured
         self.root = os.path.abspath(configured)
         os.makedirs(self.root, exist_ok=True)
         self.label = f"Local disk — {configured}"
@@ -26,10 +32,12 @@ class LocalStorage:
     def save(self, key, stream, content_type):
         path = self._path(key)
         os.makedirs(os.path.dirname(path), exist_ok=True)
+        size = 0
         with open(path, "wb") as fh:
-            data = stream.read()
-            fh.write(data)
-        return len(data)
+            while chunk := stream.read(1024 * 1024):
+                fh.write(chunk)
+                size += len(chunk)
+        return size
 
     def read(self, key):
         with open(self._path(key), "rb") as fh:
@@ -41,14 +49,21 @@ class LocalStorage:
         except FileNotFoundError:
             pass
 
+    def describe(self):
+        usage = shutil.disk_usage(self.root)
+        return {"engine": "Local disk (block storage)", "location": self.configured,
+                "disk_total": usage.total, "disk_free": usage.free}
+
 
 class GCSStorage:
+    kind = "Google Cloud Storage"
+
     def __init__(self):
         from google.cloud import storage  # imported only when used
 
-        bucket_name = os.environ["GCS_BUCKET"]
-        self.bucket = storage.Client().bucket(bucket_name)
-        self.label = f"Google Cloud Storage — gs://{bucket_name}"
+        self.bucket_name = os.environ["GCS_BUCKET"]
+        self.bucket = storage.Client().bucket(self.bucket_name)
+        self.label = f"Google Cloud Storage — gs://{self.bucket_name}"
         self.short_label = "Google Cloud Storage"
 
     def save(self, key, stream, content_type):
@@ -64,8 +79,14 @@ class GCSStorage:
         if blob.exists():
             blob.delete()
 
+    def describe(self):
+        return {"engine": "Google Cloud Storage (object storage)",
+                "location": f"gs://{self.bucket_name}"}
+
 
 class S3Storage:
+    kind = "Amazon S3"
+
     def __init__(self):
         import boto3  # imported only when used
 
@@ -84,6 +105,9 @@ class S3Storage:
 
     def delete(self, key):
         self.s3.delete_object(Bucket=self.bucket, Key=key)
+
+    def describe(self):
+        return {"engine": "Amazon S3 (object storage)", "location": f"s3://{self.bucket}"}
 
 
 def get_storage():

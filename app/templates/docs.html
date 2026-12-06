@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}API{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>API</h1>
+  <p class="sub">Everything the web page does is available as JSON, so the app can be scripted or tested with curl.{% if auth %} Login is on: send <code>-H "Authorization: Bearer YOUR_PASSWORD"</code> with each request.{% endif %}</p>
+</div>
+
+<section class="card">
+  <table class="table">
+    <thead><tr><th>Method</th><th>Path</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><span class="verb get">GET</span></td><td class="mono">/api/files?q=&amp;type=&amp;sort=</td><td>List or search files. <code>type</code> is Documents, Images, Code, Archives, Media or Other. <code>sort</code> is newest, oldest, name, size or downloads.</td></tr>
+      <tr><td><span class="verb post">POST</span></td><td class="mono">/api/upload</td><td>Multipart form field <code>file</code> (repeatable), optional <code>title</code> and <code>note</code>. Returns 201, 409 for a duplicate, 413 if too large, 507 if storage is full.</td></tr>
+      <tr><td><span class="verb get">GET</span></td><td class="mono">/api/files/{id}</td><td>One file's record.</td></tr>
+      <tr><td><span class="verb patch">PATCH</span></td><td class="mono">/api/files/{id}</td><td>JSON body with <code>title</code> and/or <code>note</code>.</td></tr>
+      <tr><td><span class="verb del">DELETE</span></td><td class="mono">/api/files/{id}</td><td>Delete the file and its record.</td></tr>
+      <tr><td><span class="verb post">POST</span></td><td class="mono">/api/files/{id}/share</td><td>Create a public link. JSON body <code>{"hours": 24}</code>, from 1 to 720.</td></tr>
+      <tr><td><span class="verb del">DELETE</span></td><td class="mono">/api/files/{id}/share</td><td>Revoke the link straight away.</td></tr>
+      <tr><td><span class="verb get">GET</span></td><td class="mono">/files/{id}</td><td>Download the file. <span class="mono">/files/{id}/preview</span> shows images, PDFs and text inline.</td></tr>
+      <tr><td><span class="verb get">GET</span></td><td class="mono">/api/stats</td><td>Totals, storage by type, uploads per day, most downloaded and quota.</td></tr>
+      <tr><td><span class="verb get">GET</span></td><td class="mono">/api/activity?limit=&amp;action=</td><td>The audit log, newest first.</td></tr>
+      <tr><td><span class="verb get">GET</span></td><td class="mono">/api/info</td><td>Which cloud served the request, with storage and database in use.</td></tr>
+      <tr><td><span class="verb post">POST</span></td><td class="mono">/api/selftest</td><td>Round-trip check of storage and database, with timings.</td></tr>
+      <tr><td><span class="verb get">GET</span></td><td class="mono">/health</td><td>Returns <code>ok</code>. Used by load balancers.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card pad">
+  <h2>Try it with curl</h2>
+  <pre class="code">curl -s {{ base }}/api/info
+curl -s "{{ base }}/api/files?q=notes&amp;sort=size"
+curl -s -F file=@report.pdf -F title="Lab report" {{ base }}/api/upload
+curl -s -X POST -H "Content-Type: application/json" -d '{"hours": 24}' {{ base }}/api/files/FILE_ID/share
+curl -s -X POST {{ base }}/api/selftest</pre>
+</section>
+{% endblock %}

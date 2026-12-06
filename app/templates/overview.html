@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Overview</h1>
+  <p class="sub">What is on the shelf and how it is being used.</p>
+</div>
+
+{% include "_strip.html" %}
+
+<div class="two">
+  <section class="card pad">
+    <h2>Uploads, last 7 days</h2>
+    <div class="vbars" role="img" aria-label="Uploads per day for the last seven days">
+      {% for d in stats.uploads_by_day %}
+      <div class="vbar" title="{{ d.date }}: {{ d.count }} upload{{ '' if d.count == 1 else 's' }}">
+        <span class="vbar-n">{{ d.count }}</span>
+        <span class="vbar-fill" style="height: {{ (d.count * 100 / busiest) if busiest else 0 }}%"></span>
+        <span class="vbar-l">{{ d.label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card pad">
+    <h2>Storage by type</h2>
+    {% if stats.by_category %}
+    <div class="hbars">
+      {% for c in stats.by_category %}
+      <div class="hbar">
+        <span class="hbar-l">{{ c.category }}</span>
+        <span class="hbar-track"><span style="width: {{ (c.bytes * 100 / stats.total_bytes) if stats.total_bytes else 0 }}%"></span></span>
+        <span class="hbar-v">{{ c.bytes|human_size }} · {{ c.count }} file{{ '' if c.count == 1 else 's' }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="empty-sm">No files yet.</p>{% endif %}
+  </section>
+</div>
+
+<div class="two">
+  <section class="card pad">
+    <h2>Most downloaded</h2>
+    {% if stats.top_downloaded %}
+    <ol class="rank">
+      {% for t in stats.top_downloaded %}
+      <li><a href="{{ url_for('download', file_id=t.id) }}">{{ t.title }}</a><span>{{ t.downloads }}</span></li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="empty-sm">Nothing downloaded yet.</p>{% endif %}
+  </section>
+
+  <section class="card pad">
+    <h2>Recent activity <a class="more" href="{{ url_for('activity') }}">See all</a></h2>
+    {% if recent %}
+    <ul class="feed">
+      {% for r in recent %}
+      <li><span class="act-tag">{{ action_labels.get(r.action, r.action) }}</span><span class="feed-d">{{ r.detail }}</span><span class="feed-t" title="{{ r.ts|utc }}">{{ r.ts|ago }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty-sm">No activity yet.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

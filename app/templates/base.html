@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() if auth_enabled else '' }}">
+  <title>{% block title %}CloudShelf{% endblock %} · CloudShelf</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238c1d18' d='M6.5 19a4.5 4.5 0 0 1-.42-8.98A6 6 0 0 1 17.7 8.5 5.25 5.25 0 0 1 17.25 19H6.5z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="brand" href="{{ url_for('index') }}">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M6.5 19a4.5 4.5 0 0 1-.42-8.98A6 6 0 0 1 17.7 8.5 5.25 5.25 0 0 1 17.25 19H6.5z"/></svg>
+        CloudShelf
+      </a>
+      {% block nav %}
+      <nav class="nav" aria-label="Main">
+        {% for ep, label in [('index', 'Files'), ('overview', 'Overview'), ('activity', 'Activity'), ('system', 'System'), ('docs', 'API')] %}
+        <a href="{{ url_for(ep) }}"{% if nav_endpoint == ep %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+      <div class="topbar-right">
+        <a class="where" href="{{ url_for('system') }}" title="Where this page is running"><span class="dot"></span>{{ info.service }}</a>
+        {% if auth_enabled %}
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="linklike" type="submit">Log out</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endblock %}
+    </div>
+  </header>
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="toast toast-{{ category }}" role="status">{{ message }}</div>
+    {% endfor %}
+  </div>
+
+  <footer class="foot">CloudShelf · MCA Sem 3 · DSCC Lab · Div A · 2026–27 · Python {{ info.python }} + Flask</footer>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

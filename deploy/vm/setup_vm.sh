@@ -40,6 +40,9 @@ DB_BACKEND=sqlite
 UPLOAD_DIR=$DATA_DIR/uploads
 SQLITE_PATH=$DATA_DIR/cloudshelf.db
 SECRET_KEY=$(head -c 24 /dev/urandom | base64)
+TRUST_PROXY=1
+# Uncomment to ask for a password:
+# APP_PASSWORD=choose-one
 EOF
 fi
 

@@ -1,6 +1,8 @@
 # Deployment guide
 
-Step-by-step instructions for every platform. Each one takes about 5 minutes.
+> **Optional.** CloudShelf runs fully on a laptop (see the [README](../README.md#run-it)), and nothing here is needed for the lab demo. The scripts below are written from each provider's documentation and checked with ShellCheck in CI, but they have **not been run on live cloud accounts** for this project. Expect to fix small things the first time you use one.
+
+Step-by-step instructions for every platform. Each one should take about 5 minutes.
 
 - [Before you start](#before-you-start)
 - [1. Google App Engine (PaaS)](#1-google-app-engine-paas)

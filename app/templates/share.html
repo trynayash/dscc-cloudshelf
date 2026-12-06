@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ f.title }}{% endblock %}
+{% block nav %}{% endblock %}
+{% block content %}
+<section class="card pad share">
+  <p class="eyebrow">Shared with you</p>
+  <h1>{{ f.title }}</h1>
+  <p class="meta"><span class="mono">{{ f.filename }}</span> · {{ f.size|human_size }} · uploaded {{ f.uploaded_ts|ago }}</p>
+  {% if f.note %}<p class="note">{{ f.note }}</p>{% endif %}
+  <p class="share-actions">
+    <a class="btn primary" href="{{ url_for('shared_download', token=token) }}">Download</a>
+    <span class="hint">This link expires {{ expires|until }}.</span>
+  </p>
+  {% if f.preview == 'image' %}
+  <img class="share-img" src="{{ url_for('shared_preview', token=token) }}" alt="Preview of {{ f.title }}">
+  {% elif f.preview %}
+  <iframe class="share-frame" src="{{ url_for('shared_preview', token=token) }}" title="Preview of {{ f.title }}"></iframe>
+  {% endif %}
+  <p class="hint mono">SHA-256 {{ f.sha256 }}</p>
+</section>
+{% endblock %}

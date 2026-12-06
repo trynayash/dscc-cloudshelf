@@ -1,9 +1,9 @@
 [project]
 name = "cloudshelf"
 version = "1.0.0"
-description = "One app, three clouds: a Flask app deployed on Google App Engine (PaaS) and on VMs in AWS, Azure and GCP (IaaS)."
+description = "A file shelf built on the five cloud service categories: a Flask app with swappable storage and database services."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = { text = "MIT" }
 
 [tool.pytest.ini_options]
@@ -19,4 +19,4 @@ target-version = "py310"
 select = ["E", "F", "W", "I", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["main", "cloud_info", "storage", "database"]
+known-first-party = ["main", "cloud_info", "storage", "database", "util", "helpers", "fake_firestore"]

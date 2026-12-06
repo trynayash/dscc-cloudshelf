@@ -14,3 +14,6 @@ env_variables:
   STORAGE_BACKEND: "gcs"       # files  -> Google Cloud Storage
   DB_BACKEND: "firestore"      # records -> Cloud Firestore
   GCS_BUCKET: "REPLACE_WITH_YOUR_BUCKET"
+  TRUST_PROXY: "1"             # behind Google's front end: read the real client address
+  # To lock the app, also set APP_PASSWORD and your own SECRET_KEY here
+  # (or keep them in Secret Manager). Without APP_PASSWORD the app is open.

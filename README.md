@@ -1,197 +1,174 @@
-<div align="center">
+# CloudShelf
 
-# ☁️ CloudShelf: One App, Three Clouds
+A file shelf built around the five cloud service categories: compute, storage, network, database and additional services. It is a Flask web app that runs on a laptop with nothing to install except Python, and the same code can run on AWS, Azure, Google Cloud or App Engine by changing environment variables.
 
-**MCA Sem 3 · DSCC Lab Presentation · Div A · 2026–27**
-
-One Flask web app deployed two ways: **PaaS on Google App Engine** and **IaaS virtual machines on AWS, Azure and Google Cloud**. A live panel on every page shows which cloud served the request.
+MCA Sem 3 · DSCC Lab · Div A · 2026–27
 
 [![CI](https://github.com/trynayash/dscc-cloudshelf/actions/workflows/ci.yml/badge.svg)](https://github.com/trynayash/dscc-cloudshelf/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-3-000000?logo=flask&logoColor=white)
-![Google App Engine](https://img.shields.io/badge/Google%20App%20Engine-PaaS-4285F4?logo=googlecloud&logoColor=white)
-![AWS EC2](https://img.shields.io/badge/AWS%20EC2-IaaS-FF9900?logo=amazonwebservices&logoColor=white)
-![Azure VM](https://img.shields.io/badge/Azure%20VM-IaaS-0078D4?logo=microsoftazure&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-[Quick start](#-quick-start) · [Deploy](#-deploy-to-the-cloud) · [Architecture](#-architecture) · [Presentation](docs/PRESENTATION.md) · [Viva prep](docs/VIVA.md)
+![The Files page: usage figures, a drop zone, search and filters, and the file list](docs/screenshots/files.png)
 
-<img src="docs/app-screenshot.png" alt="CloudShelf: a 'served by' panel, compute/storage/database cards, an upload form and a list of files" width="860">
+## What it does
 
-</div>
+- **Store files.** Drag and drop several at once, with live progress. Files are checked against a SHA-256 checksum, so the same file is never stored twice. There is a per-file limit (10 MB) and a storage quota (100 MB).
+- **Find them again.** Search by title, file name or note as you type, filter by type (Documents, Images, Code, Archives, Media, Other) and sort by date, name, size or downloads.
+- **Look inside.** Preview images, PDFs and text files without downloading them.
+- **Share them.** Create a link that works without logging in and expires after a time you choose (1 hour to 30 days). Revoke it at any time.
+- **See what is happening.** The Overview page shows uploads per day, storage by type and the most downloaded files. The Activity page is an audit log of every upload, download, share and delete.
+- **See the cloud services.** The System page shows the compute, storage, network, database and extra services behind the page, and a button runs a live check of the storage and database layers.
+- **Use it from scripts.** Everything the web page does is also a JSON API, documented on the API page.
+- **Lock it.** Set `APP_PASSWORD` and the app asks for a password. Share links, `/health` and static files stay public.
 
----
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/overview.png" alt="Overview page with a bar chart of uploads per day"></td>
+<td width="50%"><img src="docs/screenshots/system.png" alt="System page with compute, storage, network, database and service check panels"></td>
+</tr>
+</table>
 
-## 📌 About
+## How it maps to the syllabus
 
-CloudShelf is a small file-sharing app. You upload a file: the **file** goes to a cloud **storage service** and its **details** (title, size, date) go to a cloud **database service**.
+| Topic | In this project | Where to look |
+|---|---|---|
+| Compute | The Flask process (Gunicorn behind Nginx on a VM, or App Engine) and the page that reports the machine serving it | [`app/cloud_info.py`](app/cloud_info.py), System page |
+| Storage | Local disk, Google Cloud Storage or Amazon S3, behind one interface | [`app/storage.py`](app/storage.py) |
+| Network | HTTP routes, a REST API, public share URLs, security headers, firewall rules and Nginx in the deploy scripts | [`app/main.py`](app/main.py), [`deploy/`](deploy) |
+| Database | SQLite (WAL mode, indexes, migrations) or Cloud Firestore, behind one interface | [`app/database.py`](app/database.py) |
+| Additional services | Audit log, usage dashboard, authentication, request metrics, live service check | Activity, Overview and System pages |
+| Google App Engine | `app.yaml` and a deploy script | [`app/app.yaml`](app/app.yaml), [`deploy/gcp/deploy_app_engine.sh`](deploy/gcp/deploy_app_engine.sh) |
+| Virtual machines | Setup script for Ubuntu: Nginx, Gunicorn and systemd | [`deploy/vm/setup_vm.sh`](deploy/vm/setup_vm.sh) |
 
-At the top of every page, the **"Served by" panel** asks the cloud's metadata server where the app is running. So when the *same* code is opened on App Engine, EC2 and Azure, the panel shows each platform's own instance ID, machine type, zone and IP. That makes the PaaS-vs-IaaS comparison easy to see in a live demo.
+Nothing here needs a cloud account to demonstrate. The cloud deployments are optional extras, described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-## 🎓 Syllabus coverage
+## Run it
 
-| Topic | Where it appears in this project |
-|---|---|
-| **Compute services** | Google App Engine, AWS EC2, Azure Virtual Machine, Google Compute Engine |
-| **Storage services** | Google Cloud Storage (object); EBS, Azure managed disk, GCE persistent disk (block); optional Amazon S3 |
-| **Network services** | AWS security group, Azure NSG, GCP VPC firewall rule, public IPs, App Engine HTTPS URL, Nginx reverse proxy |
-| **Database services** | Cloud Firestore (managed NoSQL) on App Engine; SQLite on the VMs |
-| **Additional services** | IAM roles, Cloud Build, Cloud Logging, App Engine versions and traffic splitting, Cloud Shell |
-| **Google App Engine (GAE)** | [`app/app.yaml`](app/app.yaml) + [`deploy/gcp/deploy_app_engine.sh`](deploy/gcp/deploy_app_engine.sh) |
-| **Virtual machine implementation** | [`deploy/vm/setup_vm.sh`](deploy/vm/setup_vm.sh), run on EC2, Azure and Compute Engine |
-| **Aneka** | Covered in theory in the [viva notes](docs/VIVA.md#syllabus-extras) (needs a Windows/.NET setup) |
+You need Python 3.12 or newer (tested on 3.12, 3.13 and 3.14). In PowerShell:
 
-## ✨ Features
+```powershell
+git clone https://github.com/trynayash/dscc-cloudshelf.git
+cd dscc-cloudshelf
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install flask
+python tools/seed_demo.py     # optional: ten sample files and some history
+python app/main.py
+```
 
-- **Upload, list, download and delete files** (up to 10 MB)
-- **Live platform detection** for App Engine, Cloud Run, Compute Engine, EC2 (IMDSv2), Azure, or your laptop
-- **Pluggable backends**: storage `local` / `gcs` / `s3`, database `sqlite` / `firestore`, chosen with environment variables
-- **REST API** (`/api/files`, `/api/info`) and a `/health` endpoint for load-balancer checks
-- **One-command deploys** for every cloud, run from the browser-based cloud shells
-- **Production-style VM setup**: Nginx → Gunicorn → Flask under systemd
-- **Tested and linted in CI**: pytest, ruff and ShellCheck on every push
+On macOS or Linux, activate with `source .venv/bin/activate` instead. Flask is the only package the laptop version needs. The Google, AWS and Gunicorn packages in `app/requirements.txt` are only used when you switch on a cloud backend or deploy to a VM. Then open **http://localhost:8080**. If Windows reports that port 8080 is blocked, run `$env:PORT = "5055"` first and open that port.
 
-## 🏗 Architecture
+Data is kept in a `data/` folder next to where you start the app (an SQLite file and an `uploads/` folder). Delete the folder to start again.
+
+### Settings
+
+Everything is an environment variable. All have defaults, so none is required.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `8080` | Port to listen on |
+| `STORAGE_BACKEND` | `local` | `local`, `gcs` or `s3` |
+| `DB_BACKEND` | `sqlite` | `sqlite` or `firestore` |
+| `UPLOAD_DIR` | `data/uploads` | Folder for the `local` backend |
+| `SQLITE_PATH` | `data/cloudshelf.db` | Database file for the `sqlite` backend |
+| `GCS_BUCKET`, `S3_BUCKET` | none | Bucket name for `gcs` or `s3` |
+| `MAX_UPLOAD_MB` | `10` | Largest single file |
+| `QUOTA_MB` | `100` | Total storage allowed |
+| `APP_PASSWORD` | empty | Turns on the login page when set |
+| `SECRET_KEY` | demo value | Signs session cookies. Set your own when `APP_PASSWORD` is on |
+| `TRUST_PROXY` | off | Set to `1` behind Nginx or a load balancer so addresses and `https` are read from its headers |
+| `CLOUDSHELF_FORCE_LOCAL` | off | Set to `1` to skip the cloud metadata lookups (faster start on a laptop) |
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    U([🌐 Browser])
-
-    subgraph PaaS["PaaS · Google App Engine"]
-        direction TB
-        GAE["App Engine instances<br/>auto-scaled · Gunicorn + Flask"]
-        GCS[("Cloud Storage<br/>files")]
-        FS[("Firestore<br/>records")]
-        GAE --> GCS
-        GAE --> FS
-    end
-
-    subgraph IaaS["IaaS · VM on AWS EC2 / Azure / Compute Engine"]
-        direction TB
-        FW{{"Firewall<br/>SG / NSG / VPC rule"}}
-        NG["Nginx :80"]
-        GU["Gunicorn :8000<br/>systemd service"]
-        DISK[("VM disk<br/>uploads")]
-        DB[("SQLite")]
-        FW --> NG --> GU
-        GU --> DISK
-        GU --> DB
-    end
-
-    U -- "HTTPS appspot.com" --> GAE
-    U -- "HTTP public IP" --> FW
+    B([Browser or curl]) -- HTTP --> F[Flask app]
+    F --> S{{Storage interface}}
+    F --> D{{Database interface}}
+    S --> L[(Local disk)]
+    S -.-> G[(Cloud Storage)]
+    S -.-> A[(Amazon S3)]
+    D --> Q[(SQLite)]
+    D -.-> R[(Firestore)]
 ```
 
-The application code is identical on both sides. Only two environment variables change:
+Solid lines are the defaults. Dotted lines are chosen with `STORAGE_BACKEND` and `DB_BACKEND`. The two interfaces have the same methods in every implementation, so the routes never know which one is behind them. `tests/test_database.py` runs every database test against both SQLite and a fake Firestore, to prove they behave the same.
 
-| Variable | Values | App Engine | VMs |
-|---|---|---|---|
-| `STORAGE_BACKEND` | `local` · `gcs` · `s3` | `gcs` | `local` (or `s3` on EC2) |
-| `DB_BACKEND` | `sqlite` · `firestore` | `firestore` | `sqlite` |
-| `GCS_BUCKET` / `S3_BUCKET` | bucket name | set by the deploy script | only with `s3` |
-| `UPLOAD_DIR` / `SQLITE_PATH` | paths | not used | `/var/lib/cloudshelf/...` |
+Behind the System page, `cloud_info.detect()` asks the platform where it is running:
 
-### How the app detects the cloud
-
-| Platform | How [`cloud_info.py`](app/cloud_info.py) finds out |
+| Platform | How it is detected |
 |---|---|
 | Google App Engine | Environment variables `GAE_APPLICATION`, `GAE_SERVICE`, `GAE_VERSION` |
-| Google Compute Engine | `GET metadata.google.internal/computeMetadata/v1/...` with header `Metadata-Flavor: Google` |
-| AWS EC2 | IMDSv2: `PUT 169.254.169.254/latest/api/token`, then `GET .../meta-data/...` with the token |
-| Azure VM | `GET 169.254.169.254/metadata/instance?api-version=2021-02-01` with header `Metadata: true` |
-| Anything else | Falls back to **Development laptop** |
+| Cloud Run | `K_SERVICE`, `K_REVISION` |
+| Google Compute Engine | `metadata.google.internal` with header `Metadata-Flavor: Google` |
+| AWS EC2 | IMDSv2: `PUT 169.254.169.254/latest/api/token`, then `GET` with the token |
+| Azure VM | `169.254.169.254/metadata/instance` with header `Metadata: true` |
+| Anything else | Shown as "Development laptop" |
 
-## 🚀 Quick start
+## API
 
-Run it on your laptop first. You need Python 3.10 or newer.
+All paths return JSON unless noted. When `APP_PASSWORD` is set, send `Authorization: Bearer <password>` from scripts.
 
-```bash
-git clone https://github.com/trynayash/dscc-cloudshelf.git
-cd dscc-cloudshelf/app
-python -m venv .venv
-# Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
-pip install flask
-python main.py
-```
-
-Open **http://localhost:8080**. The panel says *Development laptop*.
-
-## ☁️ Deploy to the cloud
-
-Run these from each provider's **browser shell** (Google Cloud Shell, AWS CloudShell, Azure Cloud Shell), so you install nothing locally. In each shell, first run `git clone https://github.com/trynayash/dscc-cloudshelf.git && cd dscc-cloudshelf`.
-
-| Platform | Model | Command | Creates |
-|---|---|---|---|
-| **Google App Engine** | PaaS | `bash deploy/gcp/deploy_app_engine.sh PROJECT_ID` | App Engine app, Firestore, Cloud Storage bucket, IAM roles |
-| **AWS EC2** | IaaS | `bash deploy/aws/launch_ec2.sh` | Key pair, security group, Ubuntu `t3.micro` in Mumbai |
-| **Azure VM** | IaaS | `bash deploy/azure/create_vm.sh` | Resource group, Ubuntu `B1s` in Central India, NSG rule |
-| **Compute Engine** | IaaS | `bash deploy/gcp/create_vm.sh PROJECT_ID` | Firewall rule, Ubuntu `e2-micro` |
-
-📖 **[Full deployment guide](docs/DEPLOYMENT.md)**: console click-through steps, the zero-touch user-data option, traffic splitting, S3, clean-up and troubleshooting.
-
-> ⚠️ **Delete your resources after the presentation**: `bash deploy/cleanup.sh` prints every command.
-
-## 🔌 REST API
-
-| Method | Path | Returns |
+| Method | Path | What it does |
 |---|---|---|
-| `GET` | `/` | Web UI |
-| `POST` | `/upload` | Multipart form: `file` (required), `title`, `note` |
-| `GET` | `/files/<id>` | Downloads the file |
-| `POST` | `/files/<id>/delete` | Deletes the file and its record |
-| `GET` | `/api/files` | JSON list of file records |
-| `GET` | `/api/info` | JSON: provider, service, model, instance details, backends, uptime |
-| `GET` | `/health` | `ok`, for load balancers and uptime checks |
+| `GET` | `/api/files` | List files. Query: `q`, `type`, `sort` |
+| `POST` | `/api/upload` | Upload one or more files (multipart: `file`, optional `title`, `note`). The reply has one result per file, with status `409` for a duplicate, `413` if too large, `507` if the quota is full |
+| `GET` | `/api/files/<id>` | One file's record |
+| `PATCH` | `/api/files/<id>` | Change `title` or `note` |
+| `DELETE` | `/api/files/<id>` | Delete the file and its record |
+| `POST` | `/api/files/<id>/share` | Create a share link (`hours`, 1 to 720) |
+| `DELETE` | `/api/files/<id>/share` | Revoke the link |
+| `GET` | `/api/stats` | Totals, uploads per day, storage by type, top downloads |
+| `GET` | `/api/activity` | The audit log. Query: `action`, `limit` |
+| `GET` | `/api/info` | Platform, services and uptime |
+| `POST` | `/api/selftest` | Run the live storage and database check |
+| `GET` | `/health` | Plain `ok`, for load balancers |
 
-```bash
-$ curl -s https://YOUR_APP_URL/api/info
-{"provider": "Google Cloud", "service": "Google App Engine", "model": "PaaS", "storage": "Google Cloud Storage — gs://...", ...}
+```powershell
+curl.exe -s -F "file=@notes.txt" -F "title=Lab notes" http://localhost:8080/api/upload
+curl.exe -s "http://localhost:8080/api/files?q=lab&sort=size"
 ```
 
-## 📁 Project structure
+## Security
 
-```
-dscc-cloudshelf/
-├── app/                          # the web app: identical on every cloud
-│   ├── main.py                   # Flask routes and REST API
-│   ├── cloud_info.py             # detects App Engine / EC2 / Azure / GCE via metadata servers
-│   ├── storage.py                # file storage: local | Google Cloud Storage | Amazon S3
-│   ├── database.py               # records: SQLite | Cloud Firestore
-│   ├── templates/index.html
-│   ├── static/style.css
-│   ├── requirements.txt
-│   └── app.yaml                  # App Engine config (runtime, scaling, env vars)
-├── deploy/
-│   ├── gcp/deploy_app_engine.sh  # PaaS: App Engine + Cloud Storage + Firestore
-│   ├── gcp/create_vm.sh          # IaaS: Compute Engine VM
-│   ├── aws/launch_ec2.sh         # IaaS: EC2 VM
-│   ├── azure/create_vm.sh        # IaaS: Azure VM
-│   ├── vm/setup_vm.sh            # runs ON any Ubuntu VM: Nginx + Gunicorn + systemd
-│   ├── vm/user-data.sh           # zero-touch boot script (clones this repo)
-│   └── cleanup.sh                # prints the commands to delete everything
-├── tests/                        # pytest: routes, uploads, and cloud detection with fake metadata
-├── docs/
-│   ├── DEPLOYMENT.md             # step-by-step for every cloud + troubleshooting
-│   ├── PRESENTATION.md           # 10-minute solo talk: timing, script, demo checklist
-│   └── VIVA.md                   # likely viva questions with answers
-└── .github/workflows/ci.yml      # pytest + ruff + ShellCheck
-```
+- Passwords are compared in constant time, with a throttle of five failed logins per five minutes.
+- Session requests need a CSRF token. Bearer-token requests do not, because a browser cannot add that header on its own.
+- Pages send `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` and a Content-Security-Policy. Files are previewed only when the server picks the type; text is served as `text/plain` inside a sandbox, and SVG is never previewed inline.
+- Uploaded names are cleaned with `secure_filename`, and storage keys include a random id, so one upload cannot overwrite another.
+- Share tokens are 128 bits of randomness and expire. Expired or revoked links return a "gone" page.
 
-## 🧪 Testing
+## Tests
 
-```bash
+```powershell
 pip install -r requirements-dev.txt
-pytest          # 17 tests: app routes plus cloud detection against fake AWS/Azure/GCP metadata servers
-ruff check .    # lint
+pytest
+ruff check .
 ```
 
-CI runs the same checks, plus ShellCheck on every deploy script, on Python 3.12 and 3.13.
+The 112 tests cover the routes, uploads and validation, the database layer on both backends (including migrating an old database file and concurrent writers), share links, login and CSRF, the helpers, and the cloud detection against fake AWS, Azure and Google metadata servers. CI runs them, plus ShellCheck on every script, on Python 3.12 and 3.13.
 
-## 🎤 Presentation
+## Project layout
 
-- **[docs/PRESENTATION.md](docs/PRESENTATION.md)**: slide-by-slide timing for a 10-minute solo talk, the full script and the live-demo checklist
-- **[docs/VIVA.md](docs/VIVA.md)**: 17 likely viva questions with short answers
+```
+app/
+  main.py            routes, upload rules, auth, metrics, API
+  database.py        SQLite and Firestore behind one interface
+  storage.py         local disk, Cloud Storage and S3 behind one interface
+  cloud_info.py      detects which platform is serving the page
+  util.py            file types, sizes, dates
+  templates/         pages (Files, Overview, Activity, System, API, share, login)
+  static/            style.css and app.js (no libraries, no web fonts)
+  app.yaml           App Engine configuration
+tools/seed_demo.py   fills the app with sample files for a demo
+tests/               pytest suite
+deploy/              optional scripts for App Engine, EC2, Azure and Compute Engine
+docs/                deployment guide, presentation plan, viva questions, screenshots
+```
 
-## 📄 License
+## More
 
-[MIT](LICENSE). Made for the MCA Sem 3 DSCC Lab, Div A, 2026–27.
+- [Presentation plan](docs/PRESENTATION.md): the 10-minute talk and the demo steps
+- [Viva questions](docs/VIVA.md)
+- [Deployment guide](docs/DEPLOYMENT.md): optional, for putting it on a cloud
+
+[MIT licence](LICENSE).
